@@ -223,6 +223,38 @@ final class FeatureApiHappyPathTests: XCTestCase {
         }
     }
 
+    func testPlaylistApiCreateSmartEncodesDateAddedRules() async throws {
+        let apiClient = MockApiClient()
+        apiClient.requestHandler = { endpoint in
+            let json = try XCTUnwrap(endpoint.parameters["rules_json"]?.stringValue)
+            let rules = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [[String: Any]])
+            let expected: [(op: Int, tagval: String, interval: Int)] = [(1024, "30", 1), (2048, "2", 2), (1024, "6", 4)]
+            XCTAssertEqual(rules.count, expected.count)
+            for (rule, mapping) in zip(rules, expected) {
+                XCTAssertEqual(rule["tag"] as? Int, 10)
+                XCTAssertEqual(rule["op"] as? Int, mapping.op)
+                XCTAssertEqual(rule["tagval"] as? String, mapping.tagval)
+                XCTAssertEqual(rule["interval"] as? Int, mapping.interval)
+            }
+            return PlaylistCreateResult(id: "smart_1")
+        }
+
+        let playlist = try await PlaylistApi(apiClient: apiClient).createSmart(
+            name: "Smart",
+            definition: SmartPlaylistDefinition(
+                scope: .personal,
+                matchRule: .all,
+                rules: [
+                    SmartPlaylistRule(dateAdded: .inLast, amount: 30, unit: .days),
+                    SmartPlaylistRule(dateAdded: .notInLast, amount: 2, unit: .weeks),
+                    SmartPlaylistRule(dateAdded: .inLast, amount: 6, unit: .months),
+                ]
+            )
+        )
+
+        XCTAssertEqual(playlist.id, "smart_1")
+    }
+
     func testPlaylistApiCreateSmartForwardsLibraryScope() async throws {
         for scope in [SynologyLibraryScope.shared, .personal] {
             let apiClient = MockApiClient()

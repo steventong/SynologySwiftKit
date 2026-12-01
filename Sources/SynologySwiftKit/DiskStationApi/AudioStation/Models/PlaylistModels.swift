@@ -151,11 +151,15 @@ public enum SmartPlaylistMatchRule: String, Sendable {
 
 // MARK: - SmartPlaylistRule
 
-/// 智能播放列表字符串规则；值按原样编码，不做校验或规范化。
-/// Smart playlist string rule; values are encoded unchanged, without validation or normalization.
+/// 智能播放列表规则：字符串规则按字段比较文字，日期规则按「添加日期」做相对时间筛选。值按原样编码，不做校验或规范化。
+/// Smart playlist rule: string rules compare text fields; the date rule filters by relative "date added".
+/// Values are encoded unchanged, without validation or normalization.
+///
+/// 服务端对智能播放列表的歌曲固定按专辑、碟号、曲号、路径排序，规则只决定哪些歌入选，不决定顺序。
+/// The server always orders smart playlist songs by album, disc, track and path; rules select songs but never order them.
 public struct SmartPlaylistRule: Encodable, Sendable {
-    /// 规则字段 / Rule field
-    public enum Field: Int, Encodable, Sendable {
+    /// 字符串规则字段 / String rule field
+    public enum Field: Int, Sendable {
         case artist = 1
         case album = 2
         case genre = 3
@@ -165,29 +169,57 @@ public struct SmartPlaylistRule: Encodable, Sendable {
     }
 
     /// 字符串比较方式 / String comparison
-    public enum Comparison: Int, Encodable, Sendable {
+    public enum Comparison: Int, Sendable {
         case equals = 1
         case notEquals = 2
         case contains = 4
         case notContains = 8
     }
 
-    public let field: Field
-    public let comparison: Comparison
-    public let value: String
-    /// 字符串规则无日期间隔 / String rules have no date interval
-    private let interval = 0
+    /// 添加日期的相对比较 / Relative comparison for date added
+    public enum DateAddedComparison: Int, Sendable {
+        /// 在最近 N 个时间单位内添加 / Added within the last N units
+        case inLast = 1024
+        /// 不在最近 N 个时间单位内添加 / Not added within the last N units
+        case notInLast = 2048
+    }
+
+    /// 相对时间单位 / Relative time unit
+    public enum DateInterval: Int, Sendable {
+        case days = 1
+        case weeks = 2
+        case months = 4
+    }
+
+    /// 「添加日期」在服务端的字段编号 / Server tag number for "date added"
+    private static let dateAddedTag = 10
+
+    private let tag: Int
+    private let op: Int
+    private let tagValue: String
+    /// 字符串规则没有时间单位，编码为 0 / String rules have no time unit and encode 0
+    private let interval: Int
 
     public init(field: Field, comparison: Comparison, value: String) {
-        self.field = field
-        self.comparison = comparison
-        self.value = value
+        tag = field.rawValue
+        op = comparison.rawValue
+        tagValue = value
+        interval = 0
+    }
+
+    /// 按添加日期筛选，例如 `.inLast`、30、`.days` 表示最近 30 天添加的歌曲。
+    /// Filters by date added, e.g. `.inLast`, 30, `.days` selects songs added in the last 30 days.
+    public init(dateAdded comparison: DateAddedComparison, amount: Int, unit: DateInterval) {
+        tag = Self.dateAddedTag
+        op = comparison.rawValue
+        tagValue = String(amount)
+        interval = unit.rawValue
     }
 
     private enum CodingKeys: String, CodingKey {
-        case field = "tag"
-        case comparison = "op"
-        case value = "tagval"
+        case tag
+        case op
+        case tagValue = "tagval"
         case interval
     }
 }
@@ -201,7 +233,7 @@ public struct SmartPlaylistDefinition: Sendable {
     public let scope: SynologyLibraryScope
     /// 规则匹配方式（AND/OR）/ Rule match mode (AND/OR)
     public let matchRule: SmartPlaylistMatchRule
-    /// 字符串规则 / String rules
+    /// 规则 / Rules
     public let rules: [SmartPlaylistRule]
 
     public init(scope: SynologyLibraryScope, matchRule: SmartPlaylistMatchRule, rules: [SmartPlaylistRule]) {
