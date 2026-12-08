@@ -33,7 +33,7 @@ public final class SongApi {
     /// - Parameters:
     ///   - limit: 每页数量，默认 100。
     ///   - offset: 起始偏移，默认 0。
-    ///   - libraryScope: library，默认 shared。
+    ///   - libraryScope: library，默认 all。
     ///   - artist: 精确艺术家过滤；nil 时省略。
     ///   - album: 精确专辑过滤；nil 时省略。
     ///   - albumArtist: album_artist，精确专辑艺术家过滤。
@@ -45,7 +45,7 @@ public final class SongApi {
     /// - Returns: SynologyPage<Song>，来自 data.total/songs。
     /// - Throws: 连接、请求和响应解码失败时抛出底层错误；服务端拒绝时抛出 SynologyError。
     public func list(
-        limit: Int = 100, offset: Int = 0, libraryScope: SynologyLibraryScope = .shared,
+        limit: Int = 100, offset: Int = 0, libraryScope: SynologyLibraryScope = .all,
         artist: String? = nil, album: String? = nil, albumArtist: String? = nil,
         composer: String? = nil, genre: String? = nil, minimumRating: Int? = nil,
         includeFields: String? = "song_tag,song_audio,song_rating",
@@ -84,10 +84,10 @@ public final class SongApi {
     /// - Parameters:
     ///   - limit: 每页数量，必须指定。
     ///   - offset: 起始偏移，必须指定。
-    ///   - libraryScope: library，默认 shared。
+    ///   - libraryScope: library，默认 all。
     /// - Returns: 带 _sid 的 URL；访问后返回歌曲列表 JSON，不是音频。
     /// - Throws: 连接、请求和响应解码失败时抛出底层错误；服务端拒绝时抛出 SynologyError。
-    public func listURL(limit: Int, offset: Int, libraryScope: SynologyLibraryScope = .shared) async throws -> URL {
+    public func listURL(limit: Int, offset: Int, libraryScope: SynologyLibraryScope = .all) async throws -> URL {
         guard let urlBuilder else {
             throw SynologyError.network(message: "URL builder not configured")
         }

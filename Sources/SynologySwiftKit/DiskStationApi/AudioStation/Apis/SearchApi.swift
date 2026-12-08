@@ -31,14 +31,14 @@ public final class SearchApi {
     ///   - keyword: 搜索关键词。
     ///   - limit: 各类结果请求的数量限制，默认 1000。
     ///   - offset: 起始偏移，默认 0。
-    ///   - libraryScope: library，必须指定。
+    ///   - libraryScope: library，默认 all；可选 personal/shared。
     ///   - includeFields: additional；nil 时省略，歌曲详情可用 song_tag,song_audio,song_rating。
     ///   - sort: sort_by/sort_direction；nil 时省略。
     /// - Returns: AudioStationSearchResults，albums/artists/songs 各有独立 total/items。
     /// - Throws: 连接、请求和响应解码失败时抛出底层错误；服务端拒绝时抛出 SynologyError。
     public func list(
         keyword: String, limit: Int = 1000, offset: Int = 0,
-        libraryScope: SynologyLibraryScope,
+        libraryScope: SynologyLibraryScope = .all,
         includeFields: String? = nil,
         sort: SynologySortDescriptor? = nil
     ) async throws -> AudioStationSearchResults {
