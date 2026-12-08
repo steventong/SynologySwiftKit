@@ -132,6 +132,19 @@ final class FoundationAndUtilityTests: XCTestCase {
         XCTAssertNil(try JSONDecoder().decode(LyricsResult.self, from: emptyData).lyrics)
     }
 
+    func testTagEditorResultDecodesWriteFailFiles() throws {
+        let data = try makeJSONData([
+            "success": true,
+            "files": [],
+            "write_fail_files": [["error_reason": "error_noprivilege"]]
+        ])
+
+        let result = try JSONDecoder().decode(TagEditorResult.self, from: data)
+
+        XCTAssertTrue(result.success)
+        XCTAssertEqual(result.writeFailFiles.map(\.errorReason), ["error_noprivilege"])
+    }
+
     func testConnectionTypeHelpersAndHttpTypeScheme() {
         XCTAssertEqual(ConnectionType.getByName(name: "lan"), .lan)
         XCTAssertNil(ConnectionType.getByName(name: "missing"))

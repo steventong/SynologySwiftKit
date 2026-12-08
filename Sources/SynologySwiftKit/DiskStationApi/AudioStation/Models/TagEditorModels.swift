@@ -122,6 +122,8 @@ struct TagEditorResult: Decodable, Sendable {
     var lyrics: String?
     var files: [TagEditorData]
     var errorMessage: String?
+    /// apply 时没写进去的文件。整体 success 仍可能为 true，要单独检查。
+    var writeFailFiles: [TagEditorWriteFailure]
 
     enum CodingKeys: String, CodingKey {
         case success
@@ -129,6 +131,7 @@ struct TagEditorResult: Decodable, Sendable {
         case lyrics
         case files
         case errorMessage = "error_msg"
+        case writeFailFiles = "write_fail_files"
     }
 
     init(
@@ -136,13 +139,15 @@ struct TagEditorResult: Decodable, Sendable {
         readFailCount: Int,
         lyrics: String?,
         files: [TagEditorData],
-        errorMessage: String? = nil
+        errorMessage: String? = nil,
+        writeFailFiles: [TagEditorWriteFailure] = []
     ) {
         self.success = success
         self.readFailCount = readFailCount
         self.lyrics = lyrics
         self.files = files
         self.errorMessage = errorMessage
+        self.writeFailFiles = writeFailFiles
     }
 
     init(from decoder: Decoder) throws {
@@ -152,6 +157,20 @@ struct TagEditorResult: Decodable, Sendable {
         lyrics = try container.decodeIfPresent(String.self, forKey: .lyrics)
         files = try container.decodeIfPresent([TagEditorData].self, forKey: .files) ?? []
         errorMessage = try container.decodeIfPresent(String.self, forKey: .errorMessage)
+        writeFailFiles = try container.decodeIfPresent([TagEditorWriteFailure].self, forKey: .writeFailFiles) ?? []
+    }
+}
+
+/// apply 响应里一个写入失败的文件。
+///
+/// Audio Station 网页端只读 error_reason，已知取值：error_noprivilege（没权限）、
+/// error_fs_ro（文件系统只读）、error_file_not_exist（文件不存在），其他按系统错误处理。
+/// 注意：封面下载失败、嵌入封面失败不会出现在这里，NAS 只写 syslog。
+struct TagEditorWriteFailure: Decodable, Sendable {
+    var errorReason: String?
+
+    enum CodingKeys: String, CodingKey {
+        case errorReason = "error_reason"
     }
 }
 

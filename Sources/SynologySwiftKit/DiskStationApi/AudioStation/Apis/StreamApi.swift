@@ -134,6 +134,9 @@ public final class StreamApi {
 
 private extension StreamApi {
     /// Apple 平台由 AVFoundation 直接解码的音频容器。
+    /// 这里只按文件扩展名判断能不能直接播放，不读文件内容。
+    /// 所以 .dsf 这类不在列表里的格式会走转码；但外壳是 .wav、里面装的是 DTS 码流的文件
+    /// （DTS-CD 抓轨）会被当成普通 WAV 直接播放，播出来只有噪音，这里察觉不到。
     static let directPlayFormats: Set<String> = [
         "aac",
         "aif",
