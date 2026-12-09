@@ -118,7 +118,8 @@ extension Array: ApiParameterValueConvertible where Element: ApiParameterValueCo
 struct ApiEndpoint {
     let api: ApiDefinition
     let method: String
-    /// API 协议版本的唯一声明位置；parameters 不得包含 version。
+    /// SDK 期望使用的 API 版本，parameters 不得包含 version。
+    /// 实际请求时会限制到服务器支持的版本范围内，见 `ApiEndpointResolver`。
     let version: Int
     let httpMethod: HTTPMethod
     let parameters: ApiParameters

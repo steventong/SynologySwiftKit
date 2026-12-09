@@ -37,20 +37,16 @@ final class FoundationAndUtilityTests: XCTestCase {
         }
     }
 
-    func testUnsupportedDeclaredVersionsAreRejected() async throws {
+    func testDeclaredVersionIsClampedToServerRange() async throws {
         let api = SynologyApi.AudioStation.FOLDER
         let provider = TestApiInfoProvider(nodes: [api.name: ApiInfoNode(path: "AudioStation/folder.cgi", minVersion: 2, maxVersion: 3, requestFormat: nil)])
         let resolver = ApiEndpointResolver(apiInfoProvider: { provider })
-        for version in [1, 4] {
-            for endpoint in [ApiEndpoint.get(api: api, method: "list", version: version), ApiEndpoint.post(api: api, method: "list", version: version)] {
-                do {
-                    _ = try await resolver.resolve(endpoint)
-                    XCTFail("Unsupported version must fail resolution")
-                } catch let SynologyError.api(code, message) {
-                    XCTAssertEqual(code, 104)
-                    XCTAssertTrue(message.contains("version \(version)"))
-                    XCTAssertTrue(message.contains("2...3"))
-                }
+        for (declared, expected) in [(1, 2), (4, 3)] {
+            for endpoint in [ApiEndpoint.get(api: api, method: "list", version: declared), ApiEndpoint.post(api: api, method: "list", version: declared)] {
+                let resolved = try await resolver.resolve(endpoint)
+                XCTAssertEqual(resolved.version, expected)
+                guard case let .int(sent)? = resolved.parameters["version"] else { return XCTFail("Missing version") }
+                XCTAssertEqual(sent, expected)
             }
         }
     }
