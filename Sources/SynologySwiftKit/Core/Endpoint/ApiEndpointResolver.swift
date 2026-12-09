@@ -53,8 +53,15 @@ final class ApiEndpointResolver {
 
         let apiName = endpoint.apiName
         let fetchedApiInfo = try await apiInfoProvider.getApiInfoByApiName(apiName: apiName)
-        // 不同 DSM / Audio Station 版本支持的接口版本不同，例如旧版 Audio Station 的 Info 最高只到 4。
-        // 声明版本是 SDK 期望使用的版本，这里按服务器实际支持的范围取最接近的一个，旧 NAS 也能正常请求。
+        // 版本选择规则：声明版本是上限，再限制到服务器支持的范围内。不要改成下面两种做法：
+        //
+        // 1. 严格校验（超出范围直接报错）：曾在 2026-10 这样改过，结果旧版 Audio Station 的 Info 最高只到 4，
+        //    而 SDK 声明 6，所有请求都报 104，DS Music 1.0.26 在旧 NAS 上完全无法播放，只好撤回重新提审。
+        // 2. 直接用服务器最高版本：声明版本是代码按它写参数、解析字段并测试过的版本。NAS 升级后最高版本变高，
+        //    返回格式可能变化，App 没改一行代码就会解析失败。群晖自己的 DS Audio 新网络层也是
+        //    min(服务器最高版本, 声明版本) 的写法（如 Info 为 coerceAtMost(maxVersion, 6)）。
+        //
+        // 往下调到旧版本通常可用，因为旧版本接口一般是新版本的子集；旧 NAS 真的没有某个方法时，服务器会返回 103。
         let apiVersion = min(max(endpoint.version, fetchedApiInfo.minVersion), fetchedApiInfo.maxVersion)
 
         // 合并调用方参数与公共参数（api / version / method）
