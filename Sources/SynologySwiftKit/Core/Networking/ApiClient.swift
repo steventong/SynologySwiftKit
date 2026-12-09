@@ -101,11 +101,11 @@ final class ApiClient: ApiClientProviding {
         // 路由错误时刷新后最多重试一次；成功直接返回，其他错误或重试失败则抛出，结束循环。
         while true {
             do {
-                let (response, request): (SynologyResponse<T>, URLRequest) = try await sendApiRequestWithRequest(
+                let (response, request, resolved): (SynologyResponse<T>, URLRequest, ResolvedApiEndpoint) = try await sendApiRequestWithRequest(
                     endpoint: endpoint, resultType: SynologyResponse<T>.self, expectedStamp: stamp
                 )
                 if let code = envelopeDecoder.errorCode(response) {
-                    logApiErrorResponse(code: code, response: response, request: request, endpoint: endpoint)
+                    logApiErrorResponse(code: code, response: response, request: request, endpoint: endpoint, resolved: resolved)
                     throw SynologyApiError.toSynologyError(from: code)
                 }
                 return try envelopeDecoder.unwrap(response)
@@ -224,7 +224,7 @@ extension ApiClient {
 
     /// 发送 API 请求
     private func sendApiRequest<Value: Decodable>(endpoint: ApiEndpoint, resultType: Value.Type = Value.self) async throws -> Value {
-        let (value, _) = try await sendApiRequestWithRequest(endpoint: endpoint, resultType: resultType)
+        let (value, _, _) = try await sendApiRequestWithRequest(endpoint: endpoint, resultType: resultType)
         return value
     }
 
@@ -233,7 +233,7 @@ extension ApiClient {
         endpoint: ApiEndpoint,
         resultType: Value.Type = Value.self,
         expectedStamp: UInt64? = nil
-    ) async throws -> (Value, URLRequest) {
+    ) async throws -> (Value, URLRequest, ResolvedApiEndpoint) {
         let stamp = if let expectedStamp { expectedStamp } else { try await sessionOperations.requestStamp() }
         try sessionOperations.validateRequest(stamp)
         let resolved = try await endpointResolver.resolve(endpoint)
@@ -248,7 +248,7 @@ extension ApiClient {
                 validateState: { try self.sessionOperations.validateRequest(stamp) }
             )
         }
-        return (value, request)
+        return (value, request, resolved)
     }
 
     /// 构建带查询参数的 URL
@@ -280,7 +280,8 @@ extension ApiClient {
         code: Int,
         response: SynologyResponse<T>,
         request: URLRequest,
-        endpoint: ApiEndpoint
+        endpoint: ApiEndpoint,
+        resolved: ResolvedApiEndpoint
     ) {
         let message = SynologyErrorCode(rawValue: code).description
         let errorCodes = response.error?.errors.map(String.init).joined(separator: ",") ?? ""
@@ -290,7 +291,9 @@ extension ApiClient {
             "nestedErrors=[\(errorCodes)]",
             "api=\(endpoint.apiName)",
             "method=\(endpoint.method)",
-            "version=\(endpoint.version)",
+            // version 是实际发出的版本（已按服务器范围调整），declaredVersion 是代码里声明的版本，两者不同说明 NAS 版本较旧或较新。
+            "version=\(resolved.version)",
+            "declaredVersion=\(endpoint.version)",
             "httpMethod=\(endpoint.httpMethod.rawValue)",
             "parameters=\(sanitizedParameters(endpoint.parameters))",
             "url=\(Logger.sanitizedURLString(request.url))",
