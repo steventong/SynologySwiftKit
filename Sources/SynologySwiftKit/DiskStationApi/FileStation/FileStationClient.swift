@@ -45,23 +45,13 @@ public final class FileStationClient {
         })
     }
 
-    /// 删除文件
-    /// Delete file
-    /// - Parameter path: 文件路径
-    /// POST SYNO.FileStation.Delete/start v2，accurate_progress=true。
-    /// - Returns: FileDeletionTask，仅表示任务已启动，不代表文件已经删除；Kit 未封装任务状态查询。
-    /// - Throws: 请求错误；taskid 缺失或为空时抛出 SynologyError.api(code: -1)。
-    public func delete(path: String) async throws -> FileDeletionTask {
-        let delete: DeleteTask = try await apiClient.request(
-            ApiEndpoint(api: SynologyApi.FileStation.DELETE, method: "start", version: 2, httpMethod: .post) {
-                ("accurate_progress", true)
-                ("path", "[\"\(path)\"]")
+    /// 用 delete 等服务器完成删除。成功时响应没有数据，失败时抛出服务器错误。
+    public func delete(path: String) async throws {
+        let paths = try ApiParameterValue.jsonEncoded([path])
+        let _: EmptyData = try await apiClient.request(
+            ApiEndpoint(api: SynologyApi.FileStation.DELETE, method: "delete", version: 2, httpMethod: .post) {
+                ("path", paths)
             }
         )
-        Logger.info("delete: \(path), result = \(delete)")
-        guard let taskID = delete.taskid, !taskID.isEmpty else {
-            throw SynologyError.api(code: -1, message: "delete task not started")
-        }
-        return FileDeletionTask(taskID: taskID)
     }
 }

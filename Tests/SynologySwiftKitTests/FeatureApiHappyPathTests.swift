@@ -615,7 +615,12 @@ final class FeatureApiHappyPathTests: XCTestCase {
                     versionString: "DSM 7.2"
                 )
             case SynologyApi.FileStation.DELETE.name:
-                return FileStationClient.DeleteTask(taskid: "task-1")
+                XCTAssertEqual(endpoint.method, "delete")
+                XCTAssertEqual(endpoint.version, 2)
+                XCTAssertEqual(Set(endpoint.parameters.keys), ["path"])
+                let paths = try XCTUnwrap(endpoint.parameters["path"]?.stringValue)
+                XCTAssertEqual(try JSONDecoder().decode([String].self, from: Data(paths.utf8)), [#"/music/"live".mp3"#])
+                return EmptyData()
             case SynologyApi.Core.ENCRYPTION.name:
                 return ApiInfoEncryption(cipherkey: "key", ciphertoken: "token", publicKey: "public", serverTime: 123)
             default:
@@ -624,12 +629,24 @@ final class FeatureApiHappyPathTests: XCTestCase {
         }
 
         let dsmInfo = try await DSMInfoClient(apiClient: apiClient).query()
-        let deleteTask = try await FileStationClient(apiClient: apiClient).delete(path: "/music/file.mp3")
+        try await FileStationClient(apiClient: apiClient).delete(path: #"/music/"live".mp3"#)
         let encryption = try await EncryptionClient(apiClient: apiClient).queryInfo()
 
         XCTAssertEqual(dsmInfo.model, "DS920+")
-        XCTAssertEqual(deleteTask.taskID, "task-1")
         XCTAssertEqual(encryption.cipherkey, "key")
+    }
+
+    func testFileDeletionPropagatesServerFailure() async {
+        let apiClient = MockApiClient()
+        apiClient.mockError = SynologyError.api(code: 900, message: "Delete failed")
+        do {
+            try await FileStationClient(apiClient: apiClient).delete(path: "/music/song.mp3")
+            XCTFail("Expected deletion failure")
+        } catch SynologyError.api(900, _) {
+            XCTAssertEqual(apiClient.requestedEndpoints.count, 1)
+        } catch {
+            XCTFail("Unexpected error \(error)")
+        }
     }
 
     func testDSMInfoClientPreservesUnderlyingError() async {
