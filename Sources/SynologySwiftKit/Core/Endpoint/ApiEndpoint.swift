@@ -123,7 +123,8 @@ struct ApiEndpoint {
     let version: Int
     let httpMethod: HTTPMethod
     let parameters: ApiParameters
-    let timeout: TimeInterval
+    /// 指定时覆盖客户端的常规请求超时，例如会话探测需要更快返回。
+    let timeout: TimeInterval?
     let pathSuffix: String?
     let fullPath: String?
     let sidOnQuery: Bool?
@@ -152,7 +153,7 @@ struct ApiEndpoint {
     /// 标准初始化
     /// Standard initialization
     init(api: ApiDefinition, method: String, version: Int = 1, httpMethod: HTTPMethod = .get, parameters: ApiParameters = [:],
-                timeout: TimeInterval = 10, pathSuffix: String? = nil, sidOnQuery: Bool? = nil, sidOnCookie: Bool? = nil) {
+                timeout: TimeInterval? = nil, pathSuffix: String? = nil, sidOnQuery: Bool? = nil, sidOnCookie: Bool? = nil) {
         self.api = api
         self.method = method
         self.version = version
@@ -168,7 +169,7 @@ struct ApiEndpoint {
     /// 自定义路径初始化
     /// Custom path initialization
     init(api: ApiDefinition, fullPath: String, method: String = "", version: Int = 1, httpMethod: HTTPMethod = .get, parameters: ApiParameters = [:],
-                timeout: TimeInterval = 10) {
+                timeout: TimeInterval? = nil) {
         self.api = api
         self.method = method
         self.version = version
@@ -211,7 +212,7 @@ extension ApiEndpoint {
     /// 标准初始化 (使用 Result Builder)
     /// Standard initialization with Result Builder
     init(api: ApiDefinition, method: String, version: Int = 1, httpMethod: HTTPMethod = .get,
-                timeout: TimeInterval = 10, pathSuffix: String? = nil, sidOnQuery: Bool? = nil, sidOnCookie: Bool? = nil,
+                timeout: TimeInterval? = nil, pathSuffix: String? = nil, sidOnQuery: Bool? = nil, sidOnCookie: Bool? = nil,
                 @ApiParametersBuilder parameters: () -> ApiParameters) {
         self.init(api: api, method: method, version: version, httpMethod: httpMethod,
                   parameters: parameters(), timeout: timeout, pathSuffix: pathSuffix,
@@ -220,7 +221,7 @@ extension ApiEndpoint {
 
     /// 自定义路径初始化 (使用 Result Builder)
     /// Custom path initialization with Result Builder
-    init(api: ApiDefinition, fullPath: String, method: String = "", version: Int = 1, httpMethod: HTTPMethod = .get, timeout: TimeInterval = 10,
+    init(api: ApiDefinition, fullPath: String, method: String = "", version: Int = 1, httpMethod: HTTPMethod = .get, timeout: TimeInterval? = nil,
                 @ApiParametersBuilder parameters: () -> ApiParameters) {
         self.init(api: api, fullPath: fullPath, method: method, version: version, httpMethod: httpMethod, parameters: parameters(), timeout: timeout)
     }

@@ -378,6 +378,7 @@ private extension SynologyUserLogin {
 
     private func isConnectionUnavailable(_ error: Error) -> Bool {
         if case SynologyError.network = error { return true }
+        if case SynologyError.requestTimeout = error { return true }
         if let urlError = error as? URLError { return urlError.code != .cancelled }
         return false
     }

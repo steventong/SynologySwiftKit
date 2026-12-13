@@ -23,6 +23,9 @@ import Foundation
 /// }
 /// ```
 public enum SynologyError: Error, LocalizedError, Sendable {
+    /// API 请求超时。只保留接口名称、秒数和分页数字，不携带地址、会话或内容 ID。
+    case requestTimeout(api: String, timeout: TimeInterval, elapsed: TimeInterval, limit: Int?, offset: Int?)
+
     /// 网络层错误（超时、连接失败、解码失败、HTTP 状态码异常等）
     /// Network layer error (timeout, connection failure, decoding failure, HTTP status, etc.)
     case network(message: String)
@@ -47,6 +50,8 @@ public enum SynologyError: Error, LocalizedError, Sendable {
 
     public var errorDescription: String? {
         switch self {
+        case .requestTimeout:
+            return "Request timeout"
         case let .network(message):
             return message
         case let .serverCertificateUntrusted(certificate):

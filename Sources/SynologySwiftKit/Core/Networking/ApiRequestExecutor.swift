@@ -137,7 +137,18 @@ final class ApiRequestExecutor {
             try validateState()
             context.duration = Date().timeIntervalSince(context.startTime)
             _ = try await applyResponseInterceptors(.failure(urlError), endpoint: endpoint, context: &context)
-            let mappedError = errorMapper.map(urlError)
+            let mappedError: SynologyError
+            if urlError.code == .timedOut, !endpoint.method.isEmpty || endpoint.isCustomPath {
+                // 只从 API 定义中提取诊断字段。原始 HTTP 请求没有 API 名称。
+                mappedError = .requestTimeout(
+                    api: endpoint.method.isEmpty ? endpoint.apiName : endpoint.apiName + "/" + endpoint.method,
+                    timeout: timeout, elapsed: context.duration ?? 0,
+                    limit: endpoint.parameters["limit"].flatMap { Int($0.stringValue) },
+                    offset: endpoint.parameters["offset"].flatMap { Int($0.stringValue) }
+                )
+            } else {
+                mappedError = errorMapper.map(urlError)
+            }
             logRequestFailure(requestID: requestID, request: currentRequest, error: mappedError, duration: context.duration)
             throw mappedError
         } catch {

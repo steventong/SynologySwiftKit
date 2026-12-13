@@ -34,7 +34,7 @@ struct DSMSessionValidator: ConnectionSessionValidating {
         } catch let SynologyError.sessionExpired(code, message) where SynologyError.sessionExpired(code: code, message: message).isServerSessionExpired {
             Logger.info("DSMSessionValidator#validateCurrentSession invalid session: \(code), \(message)")
             return .invalidSession(code: code)
-        } catch SynologyError.network {
+        } catch SynologyError.network, SynologyError.requestTimeout {
             return .unreachable
         } catch let error as URLError where error.code != .cancelled {
             return .unreachable

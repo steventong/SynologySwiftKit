@@ -2,6 +2,35 @@ import XCTest
 @testable import SynologySwiftKit
 
 final class FolderApiTests: XCTestCase {
+    func testFolderTimeoutUsesClientSettingAndOmitsFolderAndSession() async throws {
+        for timeout in [SynologyConfig.default.timeoutInterval, 17] {
+            let transport = HTTPClientFactorySpy()
+            let client = ApiClient(httpClientFactory: transport.makeFactory(), timeoutInterval: timeout)
+            client.apiInfoProvider = TestApiInfoProvider(nodes: [
+                SynologyApi.AudioStation.FOLDER.name: ApiInfoNode(path: "AudioStation/folder.cgi", minVersion: 1, maxVersion: 3, requestFormat: nil)
+            ])
+            client.updateConnection(type: .lan, url: "https://private.local")
+            client.updateSession(sid: "private-session", did: nil)
+            transport.handler = { _, _ in throw URLError(.timedOut) }
+            do {
+                _ = try await FolderApi(apiClient: client).list(id: "private-folder", limit: 80, offset: 160)
+                XCTFail("Expected timeout")
+            } catch let error as SynologyError {
+                guard case let .requestTimeout(api, seconds, elapsed, limit, offset) = error else {
+                    return XCTFail("Unexpected error: \(error)")
+                }
+                XCTAssertEqual(api, "SYNO.AudioStation.Folder/list")
+                XCTAssertEqual(seconds, timeout)
+                XCTAssertEqual(transport.configurations.last?.timeout, timeout)
+                XCTAssertGreaterThanOrEqual(elapsed, 0)
+                XCTAssertEqual(limit, 80)
+                XCTAssertEqual(offset, 160)
+                XCTAssertFalse(String(describing: error).contains("private"))
+            }
+        }
+        XCTAssertEqual(SynologyConfig.default.timeoutInterval, 30)
+    }
+
     func testServerExpansionUsesV3AndPreservesPaginationAndMetadata() async throws {
         let client = MockApiClient()
         client.mockResponse = FolderListResult(id: "dir_42", items: [], offset: 200, total: 250, folderTotal: 0)

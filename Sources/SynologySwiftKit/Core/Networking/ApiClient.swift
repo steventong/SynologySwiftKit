@@ -18,6 +18,7 @@ final class ApiClient: ApiClientProviding {
     let sessionOperations: SessionOperationCoordinator
     private let state: ApiClientState
     private let executor: ApiRequestExecutor
+    private let timeoutInterval: TimeInterval
     private let envelopeDecoder = SynologyEnvelopeDecoder()
     private let endpointResolver: ApiEndpointResolver
     private let requestFactory: ApiRequestFactory
@@ -53,11 +54,13 @@ final class ApiClient: ApiClientProviding {
     /// - Parameter httpClientFactory: HTTP client factory
     init(
         httpClientFactory: @escaping SynologyHTTPClientFactory = defaultSynologyHTTPClientFactory,
+        timeoutInterval: TimeInterval = SynologyConfig.default.timeoutInterval,
         keyValueStorage: KeyValueStorage = StorageService()
     ) {
         let state = ApiClientState()
         let certificateTrustStore = ServerCertificateTrustStore(storage: keyValueStorage)
         self.state = state
+        self.timeoutInterval = timeoutInterval
         sessionOperations = SessionOperationCoordinator(stateDidSettle: { state.publishCommittedState() })
         self.certificateTrustStore = certificateTrustStore
         endpointResolver = ApiEndpointResolver(
@@ -243,7 +246,7 @@ extension ApiClient {
                 Value.self,
                 request: request,
                 endpoint: endpoint,
-                timeout: endpoint.timeout,
+                timeout: endpoint.timeout ?? timeoutInterval,
                 serverTrustPolicy: serverTrustPolicy(for: request.url),
                 validateState: { try self.sessionOperations.validateRequest(stamp) }
             )

@@ -61,6 +61,7 @@ public final class SynologyClient {
             keyChainStorage: keyChainStorage,
             apiClient: ApiClient(
                 httpClientFactory: httpClientFactory,
+                timeoutInterval: config.timeoutInterval,
                 keyValueStorage: keyValueStorage
             ),
             autoRegisterAuthInterceptor: autoRegisterAuthInterceptor
