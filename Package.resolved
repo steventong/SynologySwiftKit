@@ -1,12 +1,12 @@
 {
-  "originHash" : "abccf86e9e34cd2aca9698af7c31d1d04d1d8812b8d4ede69d44d95bea4c9697",
+  "originHash" : "e9d3a8aa76f0dd456326c1de882be52fb15ee6981a2ccfbe5b71c18e21e89ea5",
   "pins" : [
     {
       "identity" : "swifthttpclient",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/steventong/SwiftHttpClient",
       "state" : {
-        "revision" : "d51f861f8076a805e5ba7474926a17039aeccc21"
+        "revision" : "4bdf61f074f3dc3cc3eba0ddd5c3b0005f1b6608"
       }
     }
   ],

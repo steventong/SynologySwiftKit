@@ -20,7 +20,7 @@ let package = Package(
             targets: ["SynologySwiftKit"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/steventong/SwiftHttpClient", revision: "d51f861f8076a805e5ba7474926a17039aeccc21")
+        .package(url: "https://github.com/steventong/SwiftHttpClient", revision: "4bdf61f074f3dc3cc3eba0ddd5c3b0005f1b6608")
     ],
     targets: [
         // Targets are the basic building blocks of a package, defining a module or a test suite.
